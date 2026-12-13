@@ -6,7 +6,6 @@ APP_URL=http://localhost:8000
 
 # SAIL CONFIG - Change any of these if you have conflicting ports
 APP_PORT=80 #Laravel Exposed Port
-VITE_PORT=5173 #Vite Exposed Port
 FORWARD_DB_PORT=3306 #MYSQL Exposed Port
 FORWARD_REDIS_PORT=6379 #Redis Exposed Port
 FORWARD_MAILPIT_PORT=1025 #Mailpit Exposed Port
@@ -66,7 +65,6 @@ MAIL_PASSWORD=null
 MAIL_FROM_ADDRESS="hello@example.com"
 MAIL_FROM_NAME="${APP_NAME}"
 
-VITE_APP_NAME="${APP_NAME}"
 
 # Mews API Configuration
 # Note: API calls are stubbed in development — no real credentials needed
