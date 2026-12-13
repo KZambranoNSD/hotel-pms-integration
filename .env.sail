@@ -73,3 +73,4 @@ VITE_APP_NAME="${APP_NAME}"
 MEWS_API_URL=https://api.mews-demo.com/api/connector/v1
 MEWS_CLIENT_TOKEN=
 MEWS_ACCESS_TOKEN=
+MEWS_DEMO_MODE=true

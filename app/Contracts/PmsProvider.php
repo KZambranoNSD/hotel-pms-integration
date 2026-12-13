@@ -2,15 +2,30 @@
 
 namespace App\Contracts;
 
+use App\Data\CheckInResult;
+use App\Data\PmsReservation;
+use App\Data\PmsRoom;
+use App\Exceptions\PmsResourceNotFoundException;
+
 interface PmsProvider
 {
     /**
-     * Check in a guest for the given PMS reservation ID.
-     *
-     * @return array{id: string, status: string, checked_in_at: string}
-     *
-     * @throws \App\Exceptions\CheckInValidationException When validation fails (reservation not valid, room not ready)
-     * @throws \Exception When PMS API error occurs
+     * @throws PmsResourceNotFoundException When the PMS does not know the reservation
+     * @throws \Exception When the PMS API fails
      */
-    public function checkInGuest(string $pmsReservationId): array;
+    public function getReservation(string $pmsReservationId): PmsReservation;
+
+    /**
+     * @throws PmsResourceNotFoundException When the PMS does not know the room
+     * @throws \Exception When the PMS API fails
+     */
+    public function getRoom(string $pmsRoomId): PmsRoom;
+
+    /**
+     * Executes the check-in in the PMS. Business rules are enforced by the caller,
+     * implementations only translate the command to the PMS API.
+     *
+     * @throws \Exception When the PMS API fails
+     */
+    public function checkIn(string $pmsReservationId): CheckInResult;
 }

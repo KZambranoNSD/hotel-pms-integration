@@ -2,7 +2,9 @@
 
 namespace App\Services\Mews;
 
-use Exception;
+use App\Exceptions\PmsApiException;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 
 class MewsApiClient
@@ -12,6 +14,8 @@ class MewsApiClient
         private readonly string $clientToken,
         private readonly string $accessToken,
         private readonly string $client = 'Hotel PMS Integration 1.0.0',
+        private readonly int $timeoutSeconds = 10,
+        private readonly int $retries = 2,
     ) {}
 
     public static function fromConfig(): self
@@ -20,76 +24,79 @@ class MewsApiClient
             baseUrl: config('mews.base_url'),
             clientToken: config('mews.client_token') ?? '',
             accessToken: config('mews.access_token') ?? '',
+            timeoutSeconds: (int) config('mews.timeout', 10),
+            retries: (int) config('mews.retries', 2),
         );
     }
 
     /**
+     * @param  list<string>  $reservationIds
      * @return array{Reservations: array<int, array<string, mixed>>, Cursor: string|null}
      */
     public function getReservations(array $reservationIds): array
     {
-        $body = array_merge($this->baseBody(), [
+        $data = $this->post('reservations/getAll/2023-06-06', [
             'ReservationIds' => $reservationIds,
             'Limitation' => ['Count' => count($reservationIds) ?: 1],
         ]);
 
-        $response = Http::post("{$this->baseUrl}/reservations/getAll/2023-06-06", $body);
-
-        if (! $response->successful()) {
-            throw new Exception("Mews API error: {$response->body()}");
-        }
-
-        $data = $response->json();
-        $reservations = $data['Reservations'] ?? [];
-
         return [
-            'Reservations' => $reservations,
+            'Reservations' => $data['Reservations'] ?? [],
             'Cursor' => $data['Cursor'] ?? null,
         ];
     }
 
     /**
+     * @param  list<string>  $resourceIds
      * @return array{Resources: array<int, array<string, mixed>>, Cursor: string|null}
      */
     public function getResources(array $resourceIds): array
     {
-        $body = array_merge($this->baseBody(), [
+        $data = $this->post('resources/getAll', [
             'ResourceIds' => $resourceIds,
             'Limitation' => ['Count' => count($resourceIds) ?: 1],
         ]);
 
-        $response = Http::post("{$this->baseUrl}/resources/getAll", $body);
-
-        if (! $response->successful()) {
-            throw new Exception("Mews API error: {$response->body()}");
-        }
-
-        $data = $response->json();
-        $resources = $data['Resources'] ?? [];
-
         return [
-            'Resources' => $resources,
+            'Resources' => $data['Resources'] ?? [],
             'Cursor' => $data['Cursor'] ?? null,
         ];
     }
 
     public function startReservation(string $reservationId): void
     {
-        $body = array_merge($this->baseBody(), [
-            'ReservationId' => $reservationId,
-        ]);
+        $this->post('reservations/start', ['ReservationId' => $reservationId]);
+    }
 
-        $response = Http::post("{$this->baseUrl}/reservations/start", $body);
-
-        if (! $response->successful()) {
-            throw new Exception("Mews API error: {$response->body()}");
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     *
+     * @throws PmsApiException
+     */
+    private function post(string $operation, array $payload): array
+    {
+        try {
+            $response = Http::timeout($this->timeoutSeconds)
+                ->retry($this->retries, 200, $this->isRetryable(...))
+                ->post("{$this->baseUrl}/{$operation}", array_merge($this->authBody(), $payload));
+        } catch (ConnectionException|RequestException $exception) {
+            throw new PmsApiException("Mews API error on {$operation}: {$exception->getMessage()}", previous: $exception);
         }
+
+        return $response->json() ?? [];
+    }
+
+    private function isRetryable(\Throwable $exception): bool
+    {
+        return $exception instanceof ConnectionException
+            || ($exception instanceof RequestException && $exception->response->serverError());
     }
 
     /**
      * @return array{ClientToken: string, AccessToken: string, Client: string}
      */
-    private function baseBody(): array
+    private function authBody(): array
     {
         return [
             'ClientToken' => $this->clientToken,

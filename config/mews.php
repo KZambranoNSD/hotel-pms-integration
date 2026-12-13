@@ -16,4 +16,21 @@ return [
     'client_token' => env('MEWS_CLIENT_TOKEN'),
 
     'access_token' => env('MEWS_ACCESS_TOKEN'),
+
+    'timeout' => (int) env('MEWS_TIMEOUT', 10),
+
+    'retries' => (int) env('MEWS_RETRIES', 2),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Demo mode
+    |--------------------------------------------------------------------------
+    |
+    | When enabled, every request to the Mews API is answered by the local
+    | stubs in App\Services\Stubs\MewsStubs. Disable it and set real tokens to
+    | talk to an actual Mews environment.
+    |
+    */
+
+    'demo_mode' => (bool) env('MEWS_DEMO_MODE', false),
 ];

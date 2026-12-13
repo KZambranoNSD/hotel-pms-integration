@@ -1,11 +1,14 @@
 <?php
 
-namespace App\Services;
+namespace App\Services\Legacy;
 
-use App\Exceptions\CheckInValidationException;
+use App\Exceptions\PmsResourceNotFoundException;
 
 class LegacyPmsApi
 {
+    /**
+     * @return array{id: string, guest_name: string, room_id: string, status: string, check_in: string, check_out: string}
+     */
     public function fetchReservation(string $reservationId): array
     {
         $today = now()->toDateString();
@@ -38,9 +41,12 @@ class LegacyPmsApi
         ];
 
         return $reservations[$reservationId]
-            ?? throw new CheckInValidationException("Reservation not found: {$reservationId}");
+            ?? throw new PmsResourceNotFoundException("Reservation not found: {$reservationId}");
     }
 
+    /**
+     * @return array{id: string, number: string, status: string}
+     */
     public function getRoom(string $roomId): array
     {
         $rooms = [
@@ -62,20 +68,15 @@ class LegacyPmsApi
         ];
 
         return $rooms[$roomId]
-            ?? throw new CheckInValidationException("Room not found: {$roomId}");
+            ?? throw new PmsResourceNotFoundException("Room not found: {$roomId}");
     }
 
+    /**
+     * @return array{id: string, status: string, checked_in_at: string}
+     */
     public function checkInGuest(string $reservationId): array
     {
-        $reservation = $this->fetchReservation($reservationId);
-        if ($reservation['status'] !== 'RESERVED') {
-            throw new CheckInValidationException(CheckInValidationMessages::ReservationInvalidState);
-        }
-
-        $room = $this->getRoom($reservation['room_id']);
-        if ($room['status'] !== 'inspected') {
-            throw new CheckInValidationException(CheckInValidationMessages::RoomNotReady);
-        }
+        $this->fetchReservation($reservationId);
 
         return [
             'id' => $reservationId,

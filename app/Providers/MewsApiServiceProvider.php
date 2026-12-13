@@ -16,7 +16,9 @@ class MewsApiServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        $this->fakeMewsApi();
+        if (config('mews.demo_mode')) {
+            $this->fakeMewsApi();
+        }
     }
 
     protected function fakeMewsApi(): void
@@ -41,7 +43,7 @@ class MewsApiServiceProvider extends ServiceProvider
 
             // Allow all other Mews API requests to pass through
             'api.mews-demo.com/*' => Http::response([
-                'error' => 'This path on the Mews API is not supported for this assignment',
+                'error' => 'This path on the Mews API is not supported by the demo stubs',
             ], 400),
         ]);
     }
