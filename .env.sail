@@ -1,0 +1,75 @@
+APP_NAME='Hotel PMS Integration'
+APP_ENV=local
+APP_KEY=
+APP_DEBUG=true
+APP_URL=http://localhost:8000
+
+# SAIL CONFIG - Change any of these if you have conflicting ports
+APP_PORT=80 #Laravel Exposed Port
+VITE_PORT=5173 #Vite Exposed Port
+FORWARD_DB_PORT=3306 #MYSQL Exposed Port
+FORWARD_REDIS_PORT=6379 #Redis Exposed Port
+FORWARD_MAILPIT_PORT=1025 #Mailpit Exposed Port
+FORWARD_MAILPIT_DASHBOARD_PORT=8025 #Mailpit Dashboard Exposed Port
+
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_FAKER_LOCALE=en_US
+
+APP_MAINTENANCE_DRIVER=file
+# APP_MAINTENANCE_STORE=database
+
+PHP_CLI_SERVER_WORKERS=4
+
+BCRYPT_ROUNDS=12
+
+LOG_CHANNEL=stack
+LOG_STACK=single
+LOG_DEPRECATIONS_CHANNEL=null
+LOG_LEVEL=debug
+
+# Database
+DB_CONNECTION=mysql
+DB_HOST=mysql
+DB_PORT=3306
+DB_DATABASE=laravel
+DB_USERNAME=sail
+DB_PASSWORD=password
+
+# Session
+SESSION_DRIVER=redis
+SESSION_LIFETIME=120
+SESSION_ENCRYPT=false
+SESSION_PATH=/
+SESSION_DOMAIN=null
+
+BROADCAST_CONNECTION=redis
+FILESYSTEM_DISK=local
+QUEUE_CONNECTION=redis
+
+CACHE_STORE=redis
+# CACHE_PREFIX=
+
+MEMCACHED_HOST=127.0.0.1
+
+REDIS_CLIENT=phpredis
+REDIS_HOST=redis
+REDIS_PASSWORD=null
+REDIS_PORT=6379
+
+MAIL_MAILER=smtp
+MAIL_SCHEME=null
+MAIL_HOST=mailpit
+MAIL_PORT=1025
+MAIL_USERNAME=null
+MAIL_PASSWORD=null
+MAIL_FROM_ADDRESS="hello@example.com"
+MAIL_FROM_NAME="${APP_NAME}"
+
+VITE_APP_NAME="${APP_NAME}"
+
+# Mews API Configuration
+# Note: API calls are stubbed in development — no real credentials needed
+MEWS_API_URL=https://api.mews-demo.com/api/connector/v1
+MEWS_CLIENT_TOKEN=
+MEWS_ACCESS_TOKEN=
