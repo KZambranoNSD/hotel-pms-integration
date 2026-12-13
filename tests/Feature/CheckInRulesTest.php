@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Hotel;
 use App\Services\Mews\MewsPmsProvider;
+use App\Services\Stubs\MewsStubs;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Support\FakePmsProvider;
@@ -24,7 +25,7 @@ class CheckInRulesTest extends TestCase
         $this->hotel = Hotel::where('pms_provider', 'mews')->first();
     }
 
-    private function checkIn(string $reservationId = 'RES-004')
+    private function checkIn(string $reservationId = 'mews-ready')
     {
         return $this->postJson(
             sprintf('/api/hotels/%s/reservations/%s/check-in', $this->hotel->uuid, $reservationId)
@@ -35,24 +36,24 @@ class CheckInRulesTest extends TestCase
     {
         $this->checkIn()
             ->assertOk()
-            ->assertJsonPath('id', 'mews_res_001')
+            ->assertJsonPath('id', MewsStubs::RESERVATION_READY)
             ->assertJsonPath('status', 'Started')
             ->assertJsonStructure(['id', 'status', 'checked_in_at']);
 
-        $this->assertDatabaseHas('reservations', ['id' => 'RES-004', 'status' => 'CHECKEDIN']);
+        $this->assertDatabaseHas('reservations', ['id' => 'mews-ready', 'status' => 'CHECKEDIN']);
     }
 
     public function test_failed_check_in_leaves_the_local_reservation_untouched(): void
     {
-        $this->checkIn('RES-006')->assertUnprocessable();
+        $this->checkIn('mews-room-dirty')->assertUnprocessable();
 
-        $this->assertDatabaseHas('reservations', ['id' => 'RES-006', 'status' => 'CONFIRMED']);
+        $this->assertDatabaseHas('reservations', ['id' => 'mews-room-dirty', 'status' => 'CONFIRMED']);
     }
 
     public function test_failure_response_contains_a_machine_readable_reason(): void
     {
-        $this->checkIn('RES-005')->assertJsonPath('reason', 'reservation_invalid_state');
-        $this->checkIn('RES-006')->assertJsonPath('reason', 'room_not_ready');
+        $this->checkIn('mews-in-house')->assertJsonPath('reason', 'reservation_invalid_state');
+        $this->checkIn('mews-room-dirty')->assertJsonPath('reason', 'room_not_ready');
     }
 
     public function test_early_check_in_is_rejected_by_default(): void
@@ -77,6 +78,6 @@ class CheckInRulesTest extends TestCase
     {
         config(['pms.check_in_rules' => []]);
 
-        $this->checkIn('RES-006')->assertOk();
+        $this->checkIn('mews-room-dirty')->assertOk();
     }
 }

@@ -77,12 +77,12 @@ POST /api/hotels/{hotel-uuid}/reservations/{reservation-id}/check-in
 The hotel is resolved from its `uuid`. `reservation-id` is the internal reservation id, not the PMS id.
 
 ```bash
-curl -X POST localhost:8000/api/hotels/hotel-mews-001/reservations/RES-004/check-in \
+curl -X POST localhost:8000/api/hotels/hotel-mews-demo/reservations/mews-ready/check-in \
   -H 'Accept: application/json'
 ```
 
 ```json
-{ "id": "mews_res_001", "status": "Started", "checked_in_at": "2026-12-13T21:01:49+00:00" }
+{ "id": "6f0c2b1e-8d4a-4c53-9a17-2e5b7d90a111", "status": "Started", "checked_in_at": "2026-12-13T21:01:49+00:00" }
 ```
 
 A rejected check-in returns `422` with a readable message and a stable reason code:
@@ -104,12 +104,12 @@ An unknown hotel or reservation id returns `404`.
 
 | Hotel uuid | PMS | Reservation | Scenario |
 |---|---|---|---|
-| `hotel-legacy-001` | legacy | `RES-001` | Reserved, room inspected, succeeds |
-| | | `RES-002` | Already checked in, rejected |
-| | | `RES-003` | Reserved, room dirty, rejected |
-| `hotel-mews-001` | mews | `RES-004` | Confirmed, room clean, succeeds |
-| | | `RES-005` | Started, rejected |
-| | | `RES-006` | Confirmed, room dirty, rejected |
+| `hotel-legacy-demo` | legacy | `legacy-ready` | Reserved, room inspected, succeeds |
+| | | `legacy-in-house` | Already checked in, rejected |
+| | | `legacy-room-dirty` | Reserved, room dirty, rejected |
+| `hotel-mews-demo` | mews | `mews-ready` | Confirmed, room clean, succeeds |
+| | | `mews-in-house` | Started, rejected |
+| | | `mews-room-dirty` | Confirmed, room dirty, rejected |
 
 ## Extending
 

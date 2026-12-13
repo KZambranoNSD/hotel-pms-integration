@@ -1,12 +1,9 @@
 <?php
 
-/**
- * Check-in flow tests for the Mews PMS provider.
- */
-
 namespace Tests\Feature;
 
 use App\Models\Hotel;
+use App\Services\Stubs\MewsStubs;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,54 +20,45 @@ class MewsPMSCheckInTest extends TestCase
 
         $this->seed(DatabaseSeeder::class);
 
-        $this->hotel = Hotel::where('pms_provider', 'mews')->first();
+        $this->hotel = Hotel::where('pms_provider', 'mews')->firstOrFail();
     }
 
-    public function test_successful_check_in(): void
+    private function checkIn(string $reservationId)
     {
-        // RES-004: mews_res_001 Confirmed + room Clean = should succeed
-        $response = $this->postJson(
-            sprintf('/api/hotels/%s/reservations/%s/check-in', $this->hotel->uuid, 'RES-004')
+        return $this->postJson(
+            sprintf('/api/hotels/%s/reservations/%s/check-in', $this->hotel->uuid, $reservationId)
         );
-
-        $response->assertOk();
     }
 
-    public function test_check_in_fails_when_reservation_already_checked_in(): void
+    public function test_checks_in_a_confirmed_guest_with_an_inspected_room(): void
     {
-        // RES-005: mews_res_002 Started = should fail
-        $response = $this->postJson(
-            sprintf('/api/hotels/%s/reservations/%s/check-in', $this->hotel->uuid, 'RES-005')
-        );
-
-        $response->assertUnprocessable();
-        $response->assertJsonPath('error', 'Reservation is not in a valid state for check-in.');
+        $this->checkIn('mews-ready')
+            ->assertOk()
+            ->assertJsonPath('id', MewsStubs::RESERVATION_READY)
+            ->assertJsonPath('status', 'Started');
     }
 
-    public function test_check_in_fails_when_room_not_inspected(): void
+    public function test_rejects_a_guest_who_is_already_checked_in(): void
     {
-        // RES-006: mews_res_003 Confirmed but room Dirty = should fail
-        $response = $this->postJson(
-            sprintf('/api/hotels/%s/reservations/%s/check-in', $this->hotel->uuid, 'RES-006')
-        );
-
-        $response->assertUnprocessable();
-        $response->assertJsonPath('error', 'Room is not ready for check-in.');
+        $this->checkIn('mews-in-house')
+            ->assertUnprocessable()
+            ->assertJsonPath('error', 'Reservation is not in a valid state for check-in.');
     }
 
-    public function test_check_in_fails_for_unknown_reservation(): void
+    public function test_rejects_a_guest_when_the_room_is_dirty(): void
     {
-        $response = $this->postJson(
-            sprintf('/api/hotels/%s/reservations/%s/check-in', $this->hotel->uuid, 'UNKNOWN-RES')
-        );
-
-        $response->assertNotFound();
+        $this->checkIn('mews-room-dirty')
+            ->assertUnprocessable()
+            ->assertJsonPath('error', 'Room is not ready for check-in.');
     }
 
-    public function test_check_in_fails_for_unknown_hotel(): void
+    public function test_returns_not_found_for_an_unknown_reservation(): void
     {
-        $response = $this->postJson('/api/hotels/non-existent-uuid/reservations/1/check-in');
+        $this->checkIn('does-not-exist')->assertNotFound();
+    }
 
-        $response->assertNotFound();
+    public function test_returns_not_found_for_an_unknown_hotel(): void
+    {
+        $this->postJson('/api/hotels/unknown-hotel/reservations/mews-ready/check-in')->assertNotFound();
     }
 }
